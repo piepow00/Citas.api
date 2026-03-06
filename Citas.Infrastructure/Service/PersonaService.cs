@@ -1,15 +1,13 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Citas.Infrastructure.Service
 {
     using Citas.Domain.Contracts;
-    using System.Net;
-    using System.Net.Http;
-    using System.Threading.Tasks;
 
     public class PersonaService : IPersonaService
     {
@@ -17,30 +15,61 @@ namespace Citas.Infrastructure.Service
 
         public PersonaService()
         {
-            _httpClient = new HttpClient();
-            _httpClient.BaseAddress = new Uri("https://localhost:44303/");
+            _httpClient = new HttpClient { BaseAddress = new Uri("https://localhost:44303/") };
+        }
+
+        private void CopyAuthorizationFromCurrentRequest()
+        {
+            var ctx = HttpContext.Current;
+            if (ctx == null)
+            {
+                _httpClient.DefaultRequestHeaders.Authorization = null;
+                return;
+            }
+
+            var authHeader = ctx.Request.Headers["Authorization"];
+            if (string.IsNullOrWhiteSpace(authHeader))
+            {
+                _httpClient.DefaultRequestHeaders.Authorization = null;
+                return;
+            }
+
+            if (AuthenticationHeaderValue.TryParse(authHeader, out var parsed))
+            {
+                _httpClient.DefaultRequestHeaders.Authorization = parsed;
+            }
+            else
+            {
+                var parts = authHeader.Split(new[] { ' ' }, 2);
+                if (parts.Length == 2)
+                    _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(parts[0], parts[1]);
+            }
         }
 
         public async Task<bool> ExistePaciente(int pacienteId)
         {
-            var response = await _httpClient.GetAsync($"api/personas/{pacienteId}");
+            CopyAuthorizationFromCurrentRequest();
+
+            var response = await _httpClient.GetAsync($"api/personas/{pacienteId}").ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
                 return false;
 
-            var content = await response.Content.ReadAsStringAsync();
+            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
             return content.Any();
         }
 
         public async Task<bool> ExisteMedico(int medicoId)
         {
-            var response = await _httpClient.GetAsync($"api/personas/{medicoId}");
+            CopyAuthorizationFromCurrentRequest();
+
+            var response = await _httpClient.GetAsync($"api/personas/{medicoId}").ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
                 return false;
 
-            var content = await response.Content.ReadAsStringAsync();
+            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
             return content.Any();
         }

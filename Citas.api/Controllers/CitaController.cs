@@ -1,4 +1,5 @@
-﻿using Citas.Application.Commands;
+﻿using Citas.api.Servicio;
+using Citas.Application.Commands;
 using Citas.Application.Queries;
 using MediatR;
 using System;
@@ -10,6 +11,7 @@ using System.Web.Http;
 
 namespace Citas.api.Controllers
 {
+    [JwtAuthorize]
     [RoutePrefix("api/citas")]
     public class CitaController : ApiController
     {
