@@ -29,6 +29,11 @@ namespace Citas.Domain.Entities
             Estado = EstadoCita.Pendiente;
         }
 
+        public static Cita Crear(DateTime fecha, string lugar, int pacienteId, int medicoId)
+        {
+            Cita result = new Cita(fecha, lugar, pacienteId, medicoId);
+            return result;
+        }
         public void Iniciar()
         {
             if (Estado != EstadoCita.Pendiente)
@@ -51,6 +56,11 @@ namespace Citas.Domain.Entities
                 throw new InvalidOperationException("No se puede cancelar una cita finalizada.");
 
             Estado = EstadoCita.Cancelada;
+        }
+
+        public void ActualizarLugar(string nuevoLugar)
+        {
+            Lugar = nuevoLugar;
         }
     }
 }
